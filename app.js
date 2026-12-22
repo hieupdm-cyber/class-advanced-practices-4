@@ -17,6 +17,7 @@
 
 // let deliveryDrone = new LegacyDrone("DRN-99");
 
+
 class Drone {
     #altitude;
     #battery;
@@ -27,22 +28,6 @@ class Drone {
         this.#battery = 100;
     }
 
-    flyUp(meters) {
-        if (this.#battery <= 0) {
-            this.land();
-            throw Error("Insufficient Battery!");
-        } else if (meters + this.#altitude >= 0 && meters + this.#altitude <= 120){
-            this.#altitude += meters;
-            this.#battery --;
-        } else {
-            throw Error("Illegal altitude!");
-        }
-    }
-
-    land() {
-        this.#altitude = 0;
-    }
-
     get altitude() {
         return this.#altitude;
     }
@@ -50,23 +35,108 @@ class Drone {
     get battery() {
         return this.#battery;
     }
-} 
 
-let deliveryDrone = new Drone("DRN-99");
+    flyUp(meters) {
+        if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) {
+            throw Error("Invalid input!");
+        }
 
-// --- MÔI TRƯỜNG TÁC ĐỘNG BÊN NGOÀI ---
-// Lỗi 1: Vi phạm không phận máy bay (Max cho phép là 120m)
-deliveryDrone.altitude = 5000; 
-console.log("Cảnh báo: Drone đang ở độ cao", deliveryDrone.altitude);
+        if (this.#battery <= 0) {
+            throw Error("Insufficient Battery!");
+        }
 
-// Lỗi 2: Xuyên thủng mặt đất
-deliveryDrone.altitude = -50; 
-console.log("Cảnh báo: Drone chui xuống đất độ cao", deliveryDrone.altitude);
+        if (this.#altitude + meters > 120) {
+            throw Error("Illegal altitude!");
+        }
 
-// Lỗi 3: Khôi phục pin bằng... niềm tin (Pin đang 10% bị gán lên 100%)
-deliveryDrone.battery = 100;
-console.log("Cảnh báo pin đang ở mức", deliveryDrone.battery);
+        this.#altitude += meters;
+        this.#battery--;
+        console.log(`Drone flew up ${meters}m successfully.`);
+    }
 
-// Cảnh báo: Drone đang ở độ cao 0
-// Cảnh báo: Drone chui xuống đất độ cao 0
-// Cảnh báo pin đang ở mức 100
+    flyDown(meters) {
+        if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) {
+            throw Error("Invalid input!");
+        }
+
+        if (this.#battery <= 0) {
+            throw Error("Insufficient Battery!");
+        }
+
+        if (this.#altitude - meters < 0) {
+            throw Error("Illegal altitude!");
+        }
+
+        this.#altitude -= meters;
+        this.#battery--;
+        console.log(`Drone flew down ${meters}m successfully.`);
+    }
+
+    land() {
+        this.#altitude = 0;
+        console.log("Drone has landed.");
+    }
+
+    getStatus() {
+        return {
+            id: this.id,
+            altitude: this.#altitude,
+            battery: this.#battery
+        };
+    }
+}
+
+// ===== FLIGHT CONTROLLER =====
+
+const drone = new Drone("DRN-99");
+
+console.log("Initial status:", drone.getStatus());
+
+// Normal flight
+try {
+    drone.flyUp(50);
+    drone.flyDown(20);
+    console.log("Current status:", drone.getStatus());
+} catch (error) {
+    console.error(error.message);
+}
+
+// Hacker tests
+console.log("\n===== HACKER TESTS =====");
+
+// Test 1: Access private altitude
+try {
+    drone.altitude = 1000;
+} catch (error) {
+    console.log("Hack 1 blocked: Cannot access private field.");
+}
+
+// Test 2: Fly above maximum altitude
+try {
+    drone.flyUp(200);
+} catch (error) {
+    console.log("Hack 2 blocked:", error.message);
+}
+
+// Test 3: Invalid string input
+try {
+    drone.flyUp("mười mét");
+} catch (error) {
+    console.log("Hack 3 blocked:", error.message);
+}
+
+// Test 4: Numeric string
+try {
+    drone.flyUp("50");
+} catch (error) {
+    console.log("Hack 4 blocked:", error.message);
+}
+
+// Test 5: Negative altitude movement
+try {
+    drone.flyUp(-10);
+} catch (error) {
+    console.log("Hack 5 blocked:", error.message);
+}
+
+console.log("\nFinal status:", drone.getStatus());
